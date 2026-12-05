@@ -11,6 +11,13 @@ import type { IMetanormaManifest } from './manifest-parser.js';
 import { ValidationError } from './errors.js';
 
 /**
+ * Files that decide what the build renders, wherever the manifest lives: a
+ * dependency change that touches only the lockfile must invalidate the
+ * cached site.
+ */
+export const BUILD_DEPENDENCY_FILES = ['Gemfile.lock', 'Gemfile'];
+
+/**
  * Generate cache hash patterns from manifest and extra input
  *
  * @param manifestPath - Path to the manifest file
@@ -46,6 +53,16 @@ export function generateHashPatterns(
         }
         matchPatterns.add(path.join(basePath, trimmed));
       }
+    }
+  }
+
+  // The resolved dependencies are hashed from the workspace root, not from
+  // the manifest's directory: the manifest may sit in a subdirectory while
+  // the bundle is at the root. A missing file matches nothing.
+  const workspace = process.env.GITHUB_WORKSPACE;
+  if (workspace) {
+    for (const file of BUILD_DEPENDENCY_FILES) {
+      matchPatterns.add(path.join(workspace, file));
     }
   }
 
