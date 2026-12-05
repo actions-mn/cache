@@ -199,6 +199,42 @@ describe('file-hash-generator', () => {
 
       expect(result.size).toBe(0);
     });
+
+    it('should hash the dependency manifests from the workspace', () => {
+      process.env.GITHUB_WORKSPACE = '/workspace';
+      try {
+        const manifest: IMetanormaManifest = {
+          metanorma: { source: { files: ['documents/index.adoc'] } },
+        };
+
+        const result = generateHashPatterns(
+          '/workspace/site/metanorma.yml',
+          manifest,
+          ''
+        );
+
+        expect(result).toEqual(
+          new Set([
+            '/workspace/site/documents/**',
+            '/workspace/Gemfile.lock',
+            '/workspace/Gemfile',
+          ])
+        );
+      } finally {
+        delete process.env.GITHUB_WORKSPACE;
+      }
+    });
+
+    it('should leave the patterns alone when no workspace is set', () => {
+      delete process.env.GITHUB_WORKSPACE;
+      const manifest: IMetanormaManifest = {
+        metanorma: { source: { files: ['documents/index.adoc'] } },
+      };
+
+      const result = generateHashPatterns('/repo/metanorma.yml', manifest, '');
+
+      expect(result).toEqual(new Set(['/repo/documents/**']));
+    });
   });
 
   describe('generateHash', () => {
