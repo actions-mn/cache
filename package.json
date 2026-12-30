@@ -8,7 +8,9 @@
     "node": ">=24.0.0"
   },
   "scripts": {
-    "build": "tsc --noEmit && esbuild src/main.ts --bundle --platform=node --target=node24 --format=cjs --outfile=dist/index.cjs --minify --sourcemap",
+    "build": "tsc --noEmit && npm run build:main && npm run build:post",
+    "build:main": "esbuild src/main.ts --bundle --platform=node --target=node24 --format=cjs --outfile=dist/index.cjs --minify --sourcemap",
+    "build:post": "esbuild src/post.ts --bundle --platform=node --target=node24 --format=cjs --outfile=dist/post.cjs --minify --sourcemap",
     "format": "prettier --write '**/*.ts'",
     "format-check": "prettier --check '**/*.ts'",
     "lint": "eslint src",

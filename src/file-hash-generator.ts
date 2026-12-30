@@ -18,6 +18,18 @@ import { ValidationError } from './errors.js';
 export const BUILD_DEPENDENCY_FILES = ['Gemfile.lock', 'Gemfile'];
 
 /**
+ * Generated/output artifacts and cache directories that must never influence
+ * the site cache key, even when they live under a source directory.
+ */
+export const HASH_IGNORE_PATTERNS = [
+  '**/.git/**',
+  '**/_site/**',
+  '**/.build-cache/**',
+  '**/*.html',
+  '**/*.presentation.xml',
+];
+
+/**
  * Generate cache hash patterns from manifest and extra input
  *
  * @param manifestPath - Path to the manifest file
@@ -40,6 +52,10 @@ export function generateHashPatterns(
       .filter((pattern) => pattern !== path.join(basePath, '**'))
   );
 
+  // The manifest itself decides what is rendered, so its content is part of
+  // the key even when it is not listed in extra-input or source.files.
+  matchPatterns.add(path.join(basePath, path.basename(manifestPath)));
+
   if (extraInput) {
     const extraInputs = extraInput.split(/[\n,]/);
     for (const input of extraInputs) {
@@ -51,7 +67,14 @@ export function generateHashPatterns(
             `Extra input path "${trimmed}" contains "..", which is not allowed.`
           );
         }
-        matchPatterns.add(path.join(basePath, trimmed));
+        const normalized = trimmed.replace(/[\\/]+$/, '');
+        // Extra inputs are directories: a bare directory path matches no
+        // files with glob(..., { nodir: true }), so recurse into it.
+        const recursive =
+          normalized === '**' || normalized.endsWith('/**')
+            ? normalized
+            : `${normalized}/**`;
+        matchPatterns.add(path.join(basePath, recursive));
       }
     }
   }
@@ -73,6 +96,62 @@ export function generateHashPatterns(
   }
 
   return matchPatterns;
+}
+
+/**
+ * Find the non-glob directory prefix of a glob pattern. Literal file paths
+ * use their parent directory.
+ */
+function patternRoot(pattern: string): string {
+  const resolved = path.resolve(pattern);
+  const parsed = path.parse(resolved);
+  const segments = resolved.slice(parsed.root.length).split(path.sep);
+  const clean: string[] = [];
+  for (const segment of segments) {
+    if (/[*?[\]{}()!+@]/.test(segment)) {
+      break;
+    }
+    clean.push(segment);
+  }
+  if (clean.length === segments.length) {
+    return path.dirname(resolved);
+  }
+  return path.join(parsed.root, ...clean);
+}
+
+function commonAncestor(first: string, second: string): string {
+  let candidate = first;
+  for (;;) {
+    const relative = path.relative(candidate, second);
+    if (
+      relative === '' ||
+      (!relative.startsWith('..') && !path.isAbsolute(relative))
+    ) {
+      return candidate;
+    }
+    const parent = path.dirname(candidate);
+    if (parent === candidate) {
+      return candidate;
+    }
+    candidate = parent;
+  }
+}
+
+/**
+ * Choose a stable base for relative path labels. Using a common ancestor of
+ * the hash patterns (rather than the absolute checkout location) keeps the
+ * hash identical for identical project trees checked out elsewhere.
+ */
+function findHashAnchor(patterns: Set<string>): string {
+  const roots = [...patterns].map(patternRoot);
+  if (roots.length === 0) {
+    return path.resolve('.');
+  }
+  return roots.reduce((anchor, root) => commonAncestor(anchor, root));
+}
+
+function toPosixPath(filePath: string): string {
+  return filePath.split(path.sep).join('/').replace(/\\/g, '/');
 }
 
 /**
@@ -99,6 +178,7 @@ export async function generateHash(
       const matchedFiles = await glob(pattern, {
         nodir: true,
         absolute: true,
+        ignore: HASH_IGNORE_PATTERNS,
       });
       for (const file of matchedFiles) {
         files.add(file);
@@ -117,14 +197,29 @@ export async function generateHash(
 
   info(`Found ${files.size} files for hashing`);
 
-  // Compute hash of all files
-  const hash = crypto.createHash('sha256');
-  const sortedFiles = [...files].sort();
+  const anchor = findHashAnchor(patterns);
+  const entries = [...files]
+    .map((file) => ({
+      file,
+      label: toPosixPath(path.relative(anchor, path.resolve(file))),
+    }))
+    .sort((first, second) => {
+      if (first.label !== second.label) {
+        return first.label < second.label ? -1 : 1;
+      }
+      return first.file < second.file ? -1 : first.file > second.file ? 1 : 0;
+    });
 
-  for (const file of sortedFiles) {
+  // Compute hash of all files, mixing each file's relative path with its
+  // content so renames invalidate the key even when content is unchanged.
+  const hash = crypto.createHash('sha256');
+
+  for (const { file, label } of entries) {
     try {
       const content = fs.readFileSync(file);
+      hash.update(`file:${label}\0${content.length}\0`);
       hash.update(content);
+      hash.update('\0');
     } catch (error) {
       warning(
         `Failed to read file ${file}: ${(error as any)?.message ?? error}`
