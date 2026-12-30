@@ -7,6 +7,18 @@ export const CacheConstants = {
 } as const;
 
 /**
+ * Version prefix for system cache keys. Bump when the cache layout or the
+ * key scheme changes in a way that should not reuse older entries.
+ */
+export const SYSTEM_CACHE_KEY_VERSION = 'v2';
+
+/**
+ * Action state key under which the main step records the system cache
+ * decisions for the post step.
+ */
+export const SYSTEM_CACHE_STATE_NAME = 'system_cache_state';
+
+/**
  * Individual cache groups for metanorma-related assets
  * Each group is cached independently to avoid cascading failures
  */

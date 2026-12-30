@@ -49,10 +49,12 @@ describe('file-hash-generator', () => {
         ''
       );
 
-      expect(result).toEqual(new Set(['/path/to/documents/**']));
+      expect(result).toEqual(
+        new Set(['/path/to/documents/**', '/path/to/metanorma.yml'])
+      );
     });
 
-    it('should include extra input patterns', () => {
+    it('should include extra input directories recursively', () => {
       const manifest: IMetanormaManifest = {
         metanorma: {
           source: {
@@ -70,8 +72,9 @@ describe('file-hash-generator', () => {
       expect(result).toEqual(
         new Set([
           '/path/to/documents/**',
-          '/path/to/assets',
-          '/path/to/templates',
+          '/path/to/metanorma.yml',
+          '/path/to/assets/**',
+          '/path/to/templates/**',
         ])
       );
     });
@@ -94,9 +97,10 @@ describe('file-hash-generator', () => {
       expect(result).toEqual(
         new Set([
           '/path/to/documents/**',
-          '/path/to/assets',
-          '/path/to/templates',
-          '/path/to/images',
+          '/path/to/metanorma.yml',
+          '/path/to/assets/**',
+          '/path/to/templates/**',
+          '/path/to/images/**',
         ])
       );
     });
@@ -171,7 +175,8 @@ describe('file-hash-generator', () => {
         ''
       );
 
-      expect(result.size).toBe(0);
+      // Even with no source files the manifest itself is hashed
+      expect(result).toEqual(new Set(['/path/to/metanorma.yml']));
     });
 
     it('should handle manifest without source.files', () => {
@@ -185,7 +190,7 @@ describe('file-hash-generator', () => {
         ''
       );
 
-      expect(result.size).toBe(0);
+      expect(result).toEqual(new Set(['/path/to/metanorma.yml']));
     });
 
     it('should handle manifest without metanorma key', () => {
@@ -197,7 +202,7 @@ describe('file-hash-generator', () => {
         ''
       );
 
-      expect(result.size).toBe(0);
+      expect(result).toEqual(new Set(['/path/to/metanorma.yml']));
     });
 
     it('should hash the dependency manifests from the workspace', () => {
@@ -216,6 +221,7 @@ describe('file-hash-generator', () => {
         expect(result).toEqual(
           new Set([
             '/workspace/site/documents/**',
+            '/workspace/site/metanorma.yml',
             '/workspace/Gemfile.lock',
             '/workspace/Gemfile',
           ])
@@ -233,7 +239,9 @@ describe('file-hash-generator', () => {
 
       const result = generateHashPatterns('/repo/metanorma.yml', manifest, '');
 
-      expect(result).toEqual(new Set(['/repo/documents/**']));
+      expect(result).toEqual(
+        new Set(['/repo/documents/**', '/repo/metanorma.yml'])
+      );
     });
   });
 
@@ -277,6 +285,41 @@ describe('file-hash-generator', () => {
       const result = await generateHash(new Set(['/path/to/**']));
 
       expect(result).toBeUndefined();
+    });
+
+    it('should include the relative path in the hash so renames invalidate it', async () => {
+      mockGlob.mockResolvedValue(['/path/to/documents/index.adoc']);
+      mockReadFileSync.mockReturnValue(Buffer.from('same content'));
+      const original = await generateHash(new Set(['/path/to/documents/**']));
+
+      vi.clearAllMocks();
+      mockGlob.mockResolvedValue(['/path/to/documents/renamed.adoc']);
+      mockReadFileSync.mockReturnValue(Buffer.from('same content'));
+      const renamed = await generateHash(new Set(['/path/to/documents/**']));
+
+      expect(original).toBeDefined();
+      expect(renamed).toBeDefined();
+      expect(renamed).not.toBe(original);
+    });
+
+    it('should exclude generated and cache artifacts from globbing', async () => {
+      mockGlob.mockResolvedValue(['/path/to/documents/index.adoc']);
+      mockReadFileSync.mockReturnValue(Buffer.from('content'));
+
+      await generateHash(new Set(['/path/to/documents/**']));
+
+      expect(mockGlob).toHaveBeenCalledWith(
+        '/path/to/documents/**',
+        expect.objectContaining({
+          ignore: expect.arrayContaining([
+            '**/.git/**',
+            '**/_site/**',
+            '**/.build-cache/**',
+            '**/*.html',
+            '**/*.presentation.xml',
+          ]),
+        })
+      );
     });
   });
 });
