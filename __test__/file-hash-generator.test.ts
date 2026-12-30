@@ -33,6 +33,11 @@ const mockReadFileSync = vi.mocked(fs.readFileSync);
 const mockGlob = vi.mocked(glob);
 
 describe('file-hash-generator', () => {
+  beforeEach(() => {
+    // CI exports GITHUB_WORKSPACE; only the workspace test below sets it.
+    delete process.env.GITHUB_WORKSPACE;
+  });
+
   describe('generateHashPatterns', () => {
     it('should generate patterns from source files', () => {
       const manifest: IMetanormaManifest = {
