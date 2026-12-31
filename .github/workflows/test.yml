@@ -17,9 +17,9 @@ jobs:
     name: Build and Test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 24.x
 
@@ -37,7 +37,7 @@ jobs:
     name: Lint Action YAML
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - run: |
           sudo apt-get install yamllint
@@ -56,26 +56,26 @@ jobs:
         - cache-site-for-manifest: ''
         - cache-site-for-manifest: test/metanorma/mn-samples-cc/metanorma.yml
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
 
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
       with:
         repository: ${{ matrix.samples }}
         path: test/${{ matrix.samples }}
 
-    - uses: actions-mn/setup@main
+    - uses: actions-mn/setup@v1
 
     - uses: ./
       with:
         cache-site-for-manifest: ${{ matrix.with.cache-site-for-manifest }}
 
-    - uses: actions-mn/site-gen@main
+    - uses: actions-mn/site-gen@v1
       with:
         source-path: test/${{ matrix.samples }}
         config-file: metanorma.yml
         agree-to-terms: true
         output-dir: site
 
-    - uses: andstor/file-existence-action@v2
+    - uses: andstor/file-existence-action@v3
       with:
         files: test/${{ matrix.samples }}/site/index.html
