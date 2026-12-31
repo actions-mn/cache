@@ -28,7 +28,7 @@
   "dependencies": {
     "@actions/cache": "^6.0.0",
     "@actions/core": "^3.0.0",
-    "glob": "^11.0.0",
+    "glob": "^15.0.17",
     "yaml": "^2.8.2"
   },
   "devDependencies": {
