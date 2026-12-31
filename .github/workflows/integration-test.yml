@@ -41,16 +41,16 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Checkout sample project
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           repository: metanorma/mn-samples-cc
           path: test/mn-samples-cc
 
       - name: Setup Metanorma
-        uses: actions-mn/setup@main
+        uses: actions-mn/setup@v1
 
       # This is the FIRST run - cache should not exist
       - name: Cache Metanorma assets (cold start)
@@ -74,7 +74,7 @@ jobs:
 
       # Run Metanorma to generate site (populates system assets)
       - name: Run Metanorma site-gen
-        uses: actions-mn/site-gen@main
+        uses: actions-mn/site-gen@v1
         with:
           source-path: test/mn-samples-cc
           config-file: metanorma.yml
@@ -124,16 +124,16 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Checkout sample project
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           repository: metanorma/mn-samples-cc
           path: test/mn-samples-cc
 
       - name: Setup Metanorma
-        uses: actions-mn/setup@main
+        uses: actions-mn/setup@v1
 
       # This is the SECOND run - cache SHOULD exist from previous job
       # Note: Cache may not hit because it's a different job, but the
@@ -151,7 +151,7 @@ jobs:
 
       # Run Metanorma again
       - name: Run Metanorma site-gen
-        uses: actions-mn/site-gen@main
+        uses: actions-mn/site-gen@v1
         with:
           source-path: test/mn-samples-cc
           config-file: metanorma.yml
@@ -182,16 +182,16 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Checkout sample project
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           repository: metanorma/mn-samples-cc
           path: test/mn-samples-cc
 
       - name: Setup Metanorma
-        uses: actions-mn/setup@main
+        uses: actions-mn/setup@v1
 
       # Use cache action WITHOUT manifest (system cache only)
       - name: Cache system assets only
@@ -213,7 +213,7 @@ jobs:
 
       # Verify Metanorma still works
       - name: Run Metanorma
-        uses: actions-mn/site-gen@main
+        uses: actions-mn/site-gen@v1
         with:
           source-path: test/mn-samples-cc
           config-file: metanorma.yml
@@ -243,10 +243,10 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Setup Metanorma
-        uses: actions-mn/setup@main
+        uses: actions-mn/setup@v1
 
       # Run cache action - should handle /root/ permission errors gracefully
       - name: Run cache (should handle permissions gracefully)
@@ -274,16 +274,16 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Checkout sample project
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           repository: metanorma/mn-samples-cc
           path: test/mn-samples-cc
 
       - name: Setup Metanorma
-        uses: actions-mn/setup@main
+        uses: actions-mn/setup@v1
 
       # Use cache action WITH manifest
       - name: Cache with manifest
@@ -307,7 +307,7 @@ jobs:
 
       # Run Metanorma
       - name: Run Metanorma
-        uses: actions-mn/site-gen@main
+        uses: actions-mn/site-gen@v1
         with:
           source-path: test/mn-samples-cc
           config-file: metanorma.yml

@@ -1,6 +1,6 @@
 {
   "name": "metanorma-cache",
-  "version": "2.0.0",
+  "version": "1.0.0",
   "description": "Cache metanorma-related assets (fonts, workgroups)",
   "main": "lib/main.js",
   "type": "module",
