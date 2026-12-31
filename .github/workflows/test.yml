@@ -63,7 +63,7 @@ jobs:
         repository: ${{ matrix.samples }}
         path: test/${{ matrix.samples }}
 
-    - uses: actions-mn/setup@v1
+    - uses: actions-mn/setup@v2
 
     - uses: ./
       with:

@@ -50,7 +50,7 @@ jobs:
           path: test/mn-samples-cc
 
       - name: Setup Metanorma
-        uses: actions-mn/setup@v1
+        uses: actions-mn/setup@v2
 
       # This is the FIRST run - cache should not exist
       - name: Cache Metanorma assets (cold start)
@@ -133,7 +133,7 @@ jobs:
           path: test/mn-samples-cc
 
       - name: Setup Metanorma
-        uses: actions-mn/setup@v1
+        uses: actions-mn/setup@v2
 
       # This is the SECOND run - cache SHOULD exist from previous job
       # Note: Cache may not hit because it's a different job, but the
@@ -191,7 +191,7 @@ jobs:
           path: test/mn-samples-cc
 
       - name: Setup Metanorma
-        uses: actions-mn/setup@v1
+        uses: actions-mn/setup@v2
 
       # Use cache action WITHOUT manifest (system cache only)
       - name: Cache system assets only
@@ -246,7 +246,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Setup Metanorma
-        uses: actions-mn/setup@v1
+        uses: actions-mn/setup@v2
 
       # Run cache action - should handle /root/ permission errors gracefully
       - name: Run cache (should handle permissions gracefully)
@@ -283,7 +283,7 @@ jobs:
           path: test/mn-samples-cc
 
       - name: Setup Metanorma
-        uses: actions-mn/setup@v1
+        uses: actions-mn/setup@v2
 
       # Use cache action WITH manifest
       - name: Cache with manifest
