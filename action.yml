@@ -1,6 +1,6 @@
----
 name: metanorma-cache
-description: Cache metanorma-related assets (fonts, workgroups)
+description: >-
+  Cache metanorma-related assets (fonts, workgroups) and generated site output
 inputs:
   cache-site-for-manifest:
     description: Path to valid metanorma.yml manifest file
@@ -11,13 +11,34 @@ inputs:
       All paths relative to `cache-site-for-manifest`
     default: ''
   cache-site-path:
-    description: Path to the output site directory
+    description: Path to the output site directory. Relative paths are resolved
+      against the workspace; pass a path relative to `source-path` when the
+      manifest lives in a subdirectory.
     default: '_site'
+  restore-previous:
+    description: >-
+      When the exact site cache key misses, restore the most recent previous
+      cache from the same scope (OS/architecture/toolchain). Used by
+      incremental builds (changed-since) that reuse unchanged HTML.
+    default: 'false'
+  toolchain-version:
+    description: Optional toolchain version mixed into the site cache key
+    default: ''
 outputs:
   cache-site-cache-hit:
-    description: "True if valid cache exists"
+    description: >-
+      True if the exact site cache for the current inputs was restored
+  cache-site-cache-key:
+    description: Exact site cache key computed for the current inputs
+  cache-site-matched-key:
+    description: >-
+      Key restored from the cache (exact or previous), empty if none
+  hash:
+    description: >-
+      Content hash of the site inputs; empty when no manifest is configured
 
 runs:
   using: 'node24'
   main: 'dist/index.cjs'
   post: 'dist/post.cjs'
+  post-if: success()

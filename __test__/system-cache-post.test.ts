@@ -51,7 +51,7 @@ describe('saveSystemCaches', () => {
     groupState = {
       groupName: 'metanorma',
       groupKey: 'metanorma-home',
-      prefix: `metanorma-home-v2-${process.platform}-${process.arch}`,
+      prefix: `metanorma-home-v3-${process.platform}-${process.arch}`,
       paths: [
         {
           configPath: '~/.metanorma',
@@ -86,7 +86,7 @@ describe('saveSystemCaches', () => {
     expect(mockSaveCache).toHaveBeenCalledTimes(1);
     const [paths, key] = mockSaveCache.mock.calls[0];
     expect(paths).toEqual([metanormaDirectory]);
-    const expectedPrefix = `metanorma-home-v2-${process.platform}-${process.arch}-`;
+    const expectedPrefix = `metanorma-home-v3-${process.platform}-${process.arch}-`;
     expect(String(key).startsWith(expectedPrefix)).toBe(true);
     expect(String(key).slice(expectedPrefix.length)).toMatch(/^[0-9a-f]{64}$/);
   });
@@ -172,7 +172,7 @@ describe('saveSystemCaches', () => {
           {
             groupName: 'relaton',
             groupKey: 'metanorma-relaton',
-            prefix: `metanorma-relaton-v2-${process.platform}-${process.arch}`,
+            prefix: `metanorma-relaton-v3-${process.platform}-${process.arch}`,
             paths: [
               { configPath: '~/.relaton', expandedPath: relatonDirectory },
             ],
@@ -186,7 +186,7 @@ describe('saveSystemCaches', () => {
     expect(mockSaveCache).toHaveBeenCalledTimes(1);
     expect(mockSaveCache.mock.calls[0][0]).toEqual([relatonDirectory]);
     expect(String(mockSaveCache.mock.calls[0][1])).toContain(
-      'metanorma-relaton-v2-'
+      'metanorma-relaton-v3-'
     );
   });
 
@@ -198,7 +198,7 @@ describe('saveSystemCaches', () => {
 
     fs.writeFileSync(
       path.join(metanormaDirectory, 'config.json'),
-      'v2-changed'
+      'v3-changed'
     );
     vi.clearAllMocks();
     mockSaveCache.mockResolvedValue(1);

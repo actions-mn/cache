@@ -4,6 +4,12 @@
  * The fingerprint is mixed into the cache key so saved caches are immutable
  * but can still roll forward when their content changes, and identical
  * content is not uploaded again under a new key.
+ *
+ * To keep the post step fast on large trees (fontist formulas, relaton
+ * databases), the fingerprint hashes each file's path and file-system
+ * metadata (size, modification time, mode) instead of reading file contents.
+ * Renames, additions, removals, size changes and in-place edits (which update
+ * mtime) all change the fingerprint.
  */
 
 import * as crypto from 'crypto';
@@ -49,11 +55,11 @@ function listDirectoryEntries(
   return results;
 }
 
-function hashPath(
+function hashPathMetadata(
   hash: crypto.Hash,
   label: string,
   absolutePath: string,
-  stat: fs.Stats
+  stat: fs.BigIntStats
 ): void {
   if (stat.isSymbolicLink()) {
     try {
@@ -69,21 +75,17 @@ function hashPath(
     return;
   }
 
-  try {
-    const content = fs.readFileSync(absolutePath);
-    hash.update(`file:${label}\0${content.length}\0`);
-    hash.update(content);
-    hash.update('\0');
-  } catch {
-    // Unreadable file is skipped rather than failing the cache save
-  }
+  // Metadata-only hash: avoids reading every file's contents on each post
+  // step. mtimeNs changes on writes and copies with a new timestamp.
+  hash.update(`file:${label}\0${stat.size}\0${stat.mtimeNs}\0${stat.mode}\0`);
 }
 
 /**
  * Compute a deterministic fingerprint of the selected cache paths that
- * currently exist. Relative paths are mixed with contents so renames change
- * the fingerprint, and the configured path is used as a stable root label so
- * the fingerprint does not depend on the runner's home directory.
+ * currently exist. Relative paths are mixed with file metadata so renames and
+ * edits change the fingerprint, and the configured path is used as a stable
+ * root label so the fingerprint does not depend on the runner's home
+ * directory.
  *
  * Returns undefined when none of the selected paths exist.
  */
@@ -94,9 +96,9 @@ export function computeSystemCacheFingerprint(
   let hashedAny = false;
 
   for (const entry of entries) {
-    let stat: fs.Stats;
+    let stat: fs.BigIntStats;
     try {
-      stat = fs.lstatSync(entry.expandedPath);
+      stat = fs.lstatSync(entry.expandedPath, { bigint: true });
     } catch {
       continue;
     }
@@ -106,13 +108,13 @@ export function computeSystemCacheFingerprint(
       hash.update(`dir:${entry.configPath}\0`);
       for (const relativePath of listDirectoryEntries(entry.expandedPath)) {
         const absolutePath = path.join(entry.expandedPath, relativePath);
-        let childStat: fs.Stats;
+        let childStat: fs.BigIntStats;
         try {
-          childStat = fs.lstatSync(absolutePath);
+          childStat = fs.lstatSync(absolutePath, { bigint: true });
         } catch {
           continue;
         }
-        hashPath(
+        hashPathMetadata(
           hash,
           `${entry.configPath}/${toPosixPath(relativePath)}`,
           absolutePath,
@@ -121,7 +123,7 @@ export function computeSystemCacheFingerprint(
       }
     } else if (stat.isFile() || stat.isSymbolicLink()) {
       hashedAny = true;
-      hashPath(hash, entry.configPath, entry.expandedPath, stat);
+      hashPathMetadata(hash, entry.configPath, entry.expandedPath, stat);
     }
   }
 

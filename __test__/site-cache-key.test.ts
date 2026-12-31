@@ -148,4 +148,42 @@ describe('site cache key', () => {
       fs.rmSync(secondRoot, { recursive: true, force: true });
     }
   });
+
+  it('hashes Gemfile/Gemfile.lock next to a subdirectory manifest', async () => {
+    const subdir = path.join(root, 'project');
+    fs.mkdirSync(path.join(subdir, 'documents'), { recursive: true });
+    fs.writeFileSync(
+      path.join(subdir, 'metanorma.yml'),
+      'metanorma:\n  source:\n    files:\n      - documents/index.adoc\n'
+    );
+    fs.writeFileSync(path.join(subdir, 'documents', 'index.adoc'), '= Hello\n');
+    fs.writeFileSync(path.join(subdir, 'Gemfile.lock'), 'sub-lock');
+    fs.writeFileSync(path.join(subdir, 'Gemfile'), 'sub-gem');
+
+    const manifest = path.join(subdir, 'metanorma.yml');
+    const before = await hashOf(manifest, '');
+    fs.writeFileSync(path.join(subdir, 'Gemfile.lock'), 'sub-lock-v2');
+    const after = await hashOf(manifest, '');
+
+    expect(before).toBeDefined();
+    expect(after).not.toBe(before);
+  });
+
+  it('hashes Gemfile/Gemfile.lock at the workspace root for a subdirectory manifest', async () => {
+    const subdir = path.join(root, 'project');
+    fs.mkdirSync(path.join(subdir, 'documents'), { recursive: true });
+    fs.writeFileSync(
+      path.join(subdir, 'metanorma.yml'),
+      'metanorma:\n  source:\n    files:\n      - documents/index.adoc\n'
+    );
+    fs.writeFileSync(path.join(subdir, 'documents', 'index.adoc'), '= Hello\n');
+
+    const manifest = path.join(subdir, 'metanorma.yml');
+    const before = await hashOf(manifest, '');
+    fs.writeFileSync(path.join(root, 'Gemfile.lock'), 'root-lock-changed');
+    const after = await hashOf(manifest, '');
+
+    expect(before).toBeDefined();
+    expect(after).not.toBe(before);
+  });
 });

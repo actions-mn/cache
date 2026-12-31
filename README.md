@@ -20,7 +20,7 @@ Cache metanorma-related assets to speed up CI builds.
 By default, this action caches metanorma system assets:
 
 ```yaml
-- uses: actions-mn/cache@v2
+- uses: actions-mn/cache@v1
 ```
 
 This caches the following directories across both Docker and Ubuntu environments:
@@ -36,29 +36,29 @@ This caches the following directories across both Docker and Ubuntu environments
 To cache the generated site output based on your metanorma.yml manifest:
 
 ```yaml
-- uses: actions-mn/cache@v2
+- uses: actions-mn/cache@v1
   with:
     cache-site-for-manifest: metanorma.yml
 ```
 
 This will:
 1. Parse your `metanorma.yml` manifest file
-2. Hash the manifest itself, all source files listed in `metanorma.source.files`, recursively hash any `extra-input` directories, and include the workspace `Gemfile` / `Gemfile.lock`
+2. Hash the manifest itself, all source files listed in `metanorma.source.files`, recursively hash any `extra-input` directories, and include `Gemfile` / `Gemfile.lock` next to the manifest and at the workspace root
 3. Mix each file's relative path with its content, ignoring generated artifacts (`*.html`, `*.presentation.xml`, `_site`, `.git`, `.build-cache`)
-4. Generate a cache key based on the resulting hash
-5. Cache the site output directory (default: `_site`)
+4. Generate a platform-scoped cache key from the resulting hash (see [Cache Keys and Contents](#cache-keys-and-contents))
+5. Restore the site output directory (default: `_site`) in the main step; when the exact key misses, the post step saves the generated site output under the exact key (an exact cache hit skips the save)
 
 ### Advanced Configuration
 
 ```yaml
-- uses: actions-mn/cache@v2
+- uses: actions-mn/cache@v1
   with:
     cache-site-for-manifest: path/to/metanorma.yml
     extra-input: |
       assets
       templates
       config
-    cache-site-path: site
+    cache-site-path: path/to/site
 ```
 
 ## Inputs
@@ -67,13 +67,39 @@ This will:
 |-------|-------------|---------|----------|
 | `cache-site-for-manifest` | Path to metanorma.yml manifest file | `''` | No |
 | `extra-input` | Comma/line separated directories affecting build (relative to manifest) | `''` | No |
-| `cache-site-path` | Path to output site directory | `_site` | No |
+| `cache-site-path` | Path to output site directory, relative to the workspace (pass the path including `source-path` when the manifest lives in a subdirectory) | `_site` | No |
+| `restore-previous` | On an exact site cache miss, restore the most recent previous site cache from the same scope (used by incremental `changed-since` builds) | `false` | No |
+| `toolchain-version` | Optional toolchain version mixed into the site cache key | `''` | No |
 
 ## Outputs
 
 | Output | Description |
 |--------|-------------|
-| `cache-site-cache-hit` | `"true"` if site cache was hit, `"false"` otherwise |
+| `cache-site-cache-hit` | `"true"` if the exact site cache for the current inputs was restored, `"false"` otherwise |
+| `cache-site-cache-key` | Exact site cache key computed for the current inputs |
+| `cache-site-matched-key` | Key restored from the cache (exact or previous), empty if none |
+| `hash` | Content hash of the site inputs; empty when no manifest is configured |
+
+## Cache Keys and Contents
+
+Each cache entry is independent, so a failure in one group does not
+invalidate the others.
+
+| Cache | Key pattern | Contents |
+|-------|-------------|----------|
+| System — metanorma | `metanorma-home-v3-{os}-{arch}-{fingerprint}` | `~/.metanorma`, `/root/.metanorma` — Metanorma home state |
+| System — relaton | `metanorma-relaton-v3-{os}-{arch}-{fingerprint}` | `~/.relaton`, `/root/.relaton` — Relaton bibliographic databases |
+| System — fontist | `metanorma-fontist-v3-{os}-{arch}-{fingerprint}` | `~/.fontist`, `/config/fonts`, `/root/.fontist` — fontist formulas and installed fonts |
+| System — IETF workgroup | `metanorma-ietf-workgroup-cache-v3-{os}-{arch}-{fingerprint}` | `~/.metanorma-ietf-workgroup-cache.json`, `/root/.metanorma-ietf-workgroup-cache.json` — IETF workgroup cache |
+| Site output | `metanorma-site-cache-v2-{os}-{arch}[-{toolchain}]-{hash}` | The generated site directory (`cache-site-path`) for the manifests, sources, extra inputs and dependency manifests covered by `{hash}` |
+
+`{os}` and `{arch}` come from the runner (`process.platform` /
+`process.arch`). System cache `{fingerprint}` is a SHA-256 of each file's
+relative path and file-system metadata (size, modification time, mode),
+computed without reading file contents so the post step stays fast on large
+fontist and relaton trees. The site cache restore-key prefix is scoped to the
+same `metanorma-site-cache-v2-{os}-{arch}` (and toolchain) scope, so caches
+from another platform are never restored.
 
 ## How It Works
 
@@ -151,13 +177,17 @@ This action implements a two-tier caching strategy:
      - `metanorma-relaton` → `~/.relaton`, `/root/.relaton`
      - `metanorma-fontist` → `~/.fontist`, `/config/fonts`, `/root/.fontist`
      - `metanorma-ietf-workgroup-cache` → `~/.metanorma-ietf-workgroup-cache.json`, `/root/...`
-   - The main step restores each group with a run-scoped primary key and rolling restore keys (versioned prefix `metanorma-home-v2-{os}-{arch}-` plus the legacy bare key as fallback)
-   - The post step saves each existing group (when the restored key is not already the exact target key) under a content-addressed key `{group}-v2-{os}-{arch}-{fingerprint}`, so immutable GitHub caches can refresh and never collide across OSes
+   - The main step restores each group with a run-scoped primary key and rolling restore keys (versioned prefix `metanorma-home-v3-{os}-{arch}-` plus the legacy bare key as fallback)
+   - The post step saves each existing group (when the restored key is not already the exact target key) under a content-addressed key `{group}-v3-{os}-{arch}-{fingerprint}`, so immutable GitHub caches can refresh and never collide across OSes
+   - `{fingerprint}` hashes file metadata (path, size, modification time, mode) rather than file contents, so the post step does not read large fontist/relaton trees.
+     `v3` bumped the system key version when the fingerprint moved from content hashing to metadata hashing.
 
 2. **Site Cache (Conditional)** - Caches generated site output
-   - Key: `metanorma-site-cache-{hash}`
+   - Key: `metanorma-site-cache-v2-{os}-{arch}[-{toolchain}]-{hash}`
    - Hash computed from source files, manifest, extra inputs and dependency manifests
+   - Restore-key prefix is scoped to `metanorma-site-cache-v2-{os}-{arch}[-{toolchain}]-`
    - Only enabled when `cache-site-for-manifest` is provided
+   - The main step restores the site output; the post step saves it under the exact key after the build, unless the exact cache was already a hit. The post step only runs when the job succeeds (`post-if: success()`), so a failed build never caches a partial site.
 
 ### Cache Key Generation
 
@@ -165,7 +195,7 @@ The site cache key is generated by:
 1. Reading `metanorma.source.files` from the manifest
 2. Extracting parent directories of each source file
 3. Adding the manifest file itself and any `extra-input` directories (recursively)
-4. Adding workspace dependency manifests (`Gemfile.lock`, `Gemfile`)
+4. Adding dependency manifests (`Gemfile.lock`, `Gemfile`) next to the manifest and at the workspace root
 5. Computing a SHA256 hash mixing each matched file's relative path with its content, ignoring generated outputs and cache directories (`*.html`, `*.presentation.xml`, `_site`, `.git`, `.build-cache`)
 
 This ensures the cache is invalidated when any source file changes, is renamed, when the manifest or extra inputs change, or when dependencies change, while build artifacts do not affect the key.
@@ -193,13 +223,14 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - uses: actions-mn/setup@main
+      - uses: actions-mn/setup@v1
 
-      - uses: actions-mn/cache@v2
+      - uses: actions-mn/cache@v1
         with:
           cache-site-for-manifest: metanorma.yml
+          cache-site-path: site
 
-      - uses: actions-mn/site-gen@main
+      - uses: actions-mn/site-gen@v1
         with:
           source-path: .
           config-file: metanorma.yml

@@ -2,10 +2,11 @@
  * Main entry point for the metanorma-cache action
  */
 
-import { info, setFailed } from '@actions/core';
+import { info, setFailed, setOutput } from '@actions/core';
 import * as inputHelper from './input-helper.js';
 import * as systemCacheManager from './system-cache-manager.js';
 import * as siteCacheManager from './site-cache-manager.js';
+import { Outputs } from './constants.js';
 import { ValidationError } from './errors.js';
 
 /**
@@ -23,6 +24,7 @@ async function run(): Promise<void> {
       await siteCacheManager.cacheSiteOutput(settings);
     } else {
       info('No manifest specified, skipping site cache');
+      setOutput(Outputs.CACHE_SITE_CACHE_HIT, 'false');
     }
   } catch (error) {
     if (error instanceof ValidationError) {

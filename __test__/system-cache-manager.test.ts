@@ -79,7 +79,7 @@ function allowDirectoryAccess(directory: string): void {
 
 function restoreCallsFor(groupKey: string) {
   return mockRestoreCache.mock.calls.filter((call) =>
-    String(call[1]).startsWith(`${groupKey}-v2-`)
+    String(call[1]).startsWith(`${groupKey}-v3-`)
   );
 }
 
@@ -140,22 +140,22 @@ describe('system-cache-manager', () => {
       const metanormaCall = restoreCallsFor('metanorma-home')[0];
       expect(metanormaCall).toEqual([
         ['/home/runner/.metanorma'],
-        `metanorma-home-v2-${platform}-${arch}-12345-1`,
-        [`metanorma-home-v2-${platform}-${arch}-`, 'metanorma-home'],
+        `metanorma-home-v3-${platform}-${arch}-12345-1`,
+        [`metanorma-home-v3-${platform}-${arch}-`, 'metanorma-home'],
       ]);
 
       const relatonCall = restoreCallsFor('metanorma-relaton')[0];
       expect(relatonCall).toEqual([
         ['/home/runner/.relaton'],
-        `metanorma-relaton-v2-${platform}-${arch}-12345-1`,
-        [`metanorma-relaton-v2-${platform}-${arch}-`, 'metanorma-relaton'],
+        `metanorma-relaton-v3-${platform}-${arch}-12345-1`,
+        [`metanorma-relaton-v3-${platform}-${arch}-`, 'metanorma-relaton'],
       ]);
 
       const fontistCall = restoreCallsFor('metanorma-fontist')[0];
       expect(fontistCall).toEqual([
         ['/home/runner/.fontist'],
-        `metanorma-fontist-v2-${platform}-${arch}-12345-1`,
-        [`metanorma-fontist-v2-${platform}-${arch}-`, 'metanorma-fontist'],
+        `metanorma-fontist-v3-${platform}-${arch}-12345-1`,
+        [`metanorma-fontist-v3-${platform}-${arch}-`, 'metanorma-fontist'],
       ]);
 
       const workgroupCall = restoreCallsFor(
@@ -163,9 +163,9 @@ describe('system-cache-manager', () => {
       )[0];
       expect(workgroupCall).toEqual([
         ['/home/runner/.metanorma-ietf-workgroup-cache.json'],
-        `metanorma-ietf-workgroup-cache-v2-${platform}-${arch}-12345-1`,
+        `metanorma-ietf-workgroup-cache-v3-${platform}-${arch}-12345-1`,
         [
-          `metanorma-ietf-workgroup-cache-v2-${platform}-${arch}-`,
+          `metanorma-ietf-workgroup-cache-v3-${platform}-${arch}-`,
           'metanorma-ietf-workgroup-cache',
         ],
       ]);
@@ -194,7 +194,7 @@ describe('system-cache-manager', () => {
 
       const metanorma = state.groups[0];
       expect(metanorma.prefix).toBe(
-        `metanorma-home-v2-${process.platform}-${process.arch}`
+        `metanorma-home-v3-${process.platform}-${process.arch}`
       );
       expect(metanorma.paths).toEqual([
         {
@@ -285,7 +285,7 @@ describe('system-cache-manager', () => {
 
       const state = savedState();
       expect(state.groups[0].restoredKey).toBe(
-        `metanorma-home-v2-${process.platform}-${process.arch}-abcdef`
+        `metanorma-home-v3-${process.platform}-${process.arch}-abcdef`
       );
     });
 
