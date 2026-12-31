@@ -55,7 +55,12 @@ describe('file-hash-generator', () => {
       );
 
       expect(result).toEqual(
-        new Set(['/path/to/documents/**', '/path/to/metanorma.yml'])
+        new Set([
+          '/path/to/documents/**',
+          '/path/to/metanorma.yml',
+          '/path/to/Gemfile.lock',
+          '/path/to/Gemfile',
+        ])
       );
     });
 
@@ -80,6 +85,8 @@ describe('file-hash-generator', () => {
           '/path/to/metanorma.yml',
           '/path/to/assets/**',
           '/path/to/templates/**',
+          '/path/to/Gemfile.lock',
+          '/path/to/Gemfile',
         ])
       );
     });
@@ -106,6 +113,8 @@ describe('file-hash-generator', () => {
           '/path/to/assets/**',
           '/path/to/templates/**',
           '/path/to/images/**',
+          '/path/to/Gemfile.lock',
+          '/path/to/Gemfile',
         ])
       );
     });
@@ -181,7 +190,13 @@ describe('file-hash-generator', () => {
       );
 
       // Even with no source files the manifest itself is hashed
-      expect(result).toEqual(new Set(['/path/to/metanorma.yml']));
+      expect(result).toEqual(
+        new Set([
+          '/path/to/metanorma.yml',
+          '/path/to/Gemfile.lock',
+          '/path/to/Gemfile',
+        ])
+      );
     });
 
     it('should handle manifest without source.files', () => {
@@ -195,7 +210,13 @@ describe('file-hash-generator', () => {
         ''
       );
 
-      expect(result).toEqual(new Set(['/path/to/metanorma.yml']));
+      expect(result).toEqual(
+        new Set([
+          '/path/to/metanorma.yml',
+          '/path/to/Gemfile.lock',
+          '/path/to/Gemfile',
+        ])
+      );
     });
 
     it('should handle manifest without metanorma key', () => {
@@ -207,7 +228,13 @@ describe('file-hash-generator', () => {
         ''
       );
 
-      expect(result).toEqual(new Set(['/path/to/metanorma.yml']));
+      expect(result).toEqual(
+        new Set([
+          '/path/to/metanorma.yml',
+          '/path/to/Gemfile.lock',
+          '/path/to/Gemfile',
+        ])
+      );
     });
 
     it('should hash the dependency manifests from the workspace', () => {
@@ -227,6 +254,8 @@ describe('file-hash-generator', () => {
           new Set([
             '/workspace/site/documents/**',
             '/workspace/site/metanorma.yml',
+            '/workspace/site/Gemfile.lock',
+            '/workspace/site/Gemfile',
             '/workspace/Gemfile.lock',
             '/workspace/Gemfile',
           ])
@@ -245,7 +274,12 @@ describe('file-hash-generator', () => {
       const result = generateHashPatterns('/repo/metanorma.yml', manifest, '');
 
       expect(result).toEqual(
-        new Set(['/repo/documents/**', '/repo/metanorma.yml'])
+        new Set([
+          '/repo/documents/**',
+          '/repo/metanorma.yml',
+          '/repo/Gemfile.lock',
+          '/repo/Gemfile',
+        ])
       );
     });
   });

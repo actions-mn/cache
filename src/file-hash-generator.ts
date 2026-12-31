@@ -79,13 +79,17 @@ export function generateHashPatterns(
     }
   }
 
-  // The resolved dependencies are hashed from the workspace root, not from
-  // the manifest's directory: the manifest may sit in a subdirectory while
-  // the bundle is at the root. A missing file matches nothing.
+  // Dependency manifests pin the toolchain (metanorma-cli and flavors). They
+  // may live next to the manifest (source-path) or at the workspace root, so
+  // hash both locations; a missing file matches nothing.
+  const dependencyRoots = new Set<string>([basePath]);
   const workspace = process.env.GITHUB_WORKSPACE;
   if (workspace) {
+    dependencyRoots.add(workspace);
+  }
+  for (const root of dependencyRoots) {
     for (const file of BUILD_DEPENDENCY_FILES) {
-      matchPatterns.add(path.join(workspace, file));
+      matchPatterns.add(path.join(root, file));
     }
   }
 

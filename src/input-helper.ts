@@ -18,6 +18,14 @@ export async function getInputs(): Promise<ICacheSettings> {
 
   const cacheSitePath = getInput('cache-site-path').trim() || '_site';
 
+  const restorePrevious = parseBoolean(
+    'restore-previous',
+    getInput('restore-previous').trim() || 'false',
+    false
+  );
+
+  const toolchainVersion = getInput('toolchain-version').trim();
+
   // Validate cache-site-for-manifest if provided
   if (cacheSiteForManifest) {
     // Check if path starts with ~ (GitHub Actions doesn't support shell expansion)
@@ -71,5 +79,29 @@ export async function getInputs(): Promise<ICacheSettings> {
     cacheSiteForManifest,
     extraInput,
     cacheSitePath,
+    restorePrevious,
+    toolchainVersion,
   };
+}
+
+/**
+ * Parse a boolean action input, rejecting values other than true/false.
+ */
+export function parseBoolean(
+  name: string,
+  value: string,
+  defaultValue: boolean
+): boolean {
+  if (value === '') {
+    return defaultValue;
+  }
+  if (value === 'true') {
+    return true;
+  }
+  if (value === 'false') {
+    return false;
+  }
+  throw new ValidationError(
+    `Input "${name}" must be "true" or "false", got "${value}".`
+  );
 }

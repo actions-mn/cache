@@ -3,6 +3,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -41,12 +42,26 @@ describe('computeSystemCacheFingerprint', () => {
     ).toBeUndefined();
   });
 
-  it('is deterministic for identical content at different locations', () => {
+  it('is deterministic for identical trees with matching metadata at different locations', () => {
+    const fixedMtime = new Date('2024-01-01T00:00:00Z');
+    fs.utimesSync(path.join(directory, 'a.json'), fixedMtime, fixedMtime);
+    fs.utimesSync(
+      path.join(directory, 'nested', 'b.txt'),
+      fixedMtime,
+      fixedMtime
+    );
+
     const second = fs.mkdtempSync(path.join(os.tmpdir(), 'fingerprint-copy-'));
     try {
       fs.mkdirSync(path.join(second, 'nested'));
       fs.writeFileSync(path.join(second, 'a.json'), 'a');
       fs.writeFileSync(path.join(second, 'nested', 'b.txt'), 'b');
+      fs.utimesSync(path.join(second, 'a.json'), fixedMtime, fixedMtime);
+      fs.utimesSync(
+        path.join(second, 'nested', 'b.txt'),
+        fixedMtime,
+        fixedMtime
+      );
 
       const first = computeSystemCacheFingerprint([entry()]);
       const secondHash = computeSystemCacheFingerprint([
@@ -66,6 +81,21 @@ describe('computeSystemCacheFingerprint', () => {
     const after = computeSystemCacheFingerprint([entry()]);
 
     expect(after).not.toBe(before);
+  });
+
+  it('changes when a file is modified in place with the same size', () => {
+    const before = computeSystemCacheFingerprint([entry()]);
+    const fixedMtime = new Date('2024-01-01T00:00:00Z');
+    const laterMtime = new Date('2024-01-02T00:00:00Z');
+    fs.utimesSync(path.join(directory, 'a.json'), fixedMtime, fixedMtime);
+    const withFixedMtime = computeSystemCacheFingerprint([entry()]);
+
+    fs.writeFileSync(path.join(directory, 'a.json'), 'z');
+    fs.utimesSync(path.join(directory, 'a.json'), laterMtime, laterMtime);
+    const after = computeSystemCacheFingerprint([entry()]);
+
+    expect(before).not.toBe(withFixedMtime);
+    expect(after).not.toBe(withFixedMtime);
   });
 
   it('changes when a file is renamed with unchanged content', () => {

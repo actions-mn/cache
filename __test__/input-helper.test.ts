@@ -43,6 +43,8 @@ describe('input-helper', () => {
         cacheSiteForManifest: '',
         extraInput: '',
         cacheSitePath: '_site',
+        restorePrevious: false,
+        toolchainVersion: '',
       });
     });
 
@@ -63,6 +65,8 @@ describe('input-helper', () => {
         cacheSiteForManifest: 'metanorma.yml',
         extraInput: 'assets,templates',
         cacheSitePath: 'site',
+        restorePrevious: false,
+        toolchainVersion: '',
       });
     });
 
@@ -163,7 +167,36 @@ describe('input-helper', () => {
         cacheSiteForManifest: 'metanorma.yml',
         extraInput: 'assets , templates',
         cacheSitePath: 'site',
+        restorePrevious: false,
+        toolchainVersion: '',
       });
+    });
+
+    it('should parse restore-previous and toolchain-version inputs', async () => {
+      mockGetInput.mockImplementation((name) => {
+        if (name === 'cache-site-for-manifest') return '';
+        if (name === 'extra-input') return '';
+        if (name === 'cache-site-path') return '';
+        if (name === 'restore-previous') return 'true';
+        if (name === 'toolchain-version') return ' 1.2.3 ';
+        return '';
+      });
+
+      const result = await getInputs();
+
+      expect(result.restorePrevious).toBe(true);
+      expect(result.toolchainVersion).toBe('1.2.3');
+    });
+
+    it('should reject invalid restore-previous values', async () => {
+      mockGetInput.mockImplementation((name) => {
+        if (name === 'restore-previous') return 'yes';
+        return '';
+      });
+
+      await expect(getInputs()).rejects.toThrow(
+        'Input "restore-previous" must be "true" or "false"'
+      );
     });
 
     it('should use default _site when cache-site-path is empty', async () => {

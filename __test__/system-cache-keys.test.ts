@@ -23,10 +23,10 @@ describe('system-cache-keys', () => {
 
   it('scopes prefixes by version, OS and architecture', () => {
     expect(buildSystemCacheKeyPrefix('metanorma-home', 'linux', 'x64')).toBe(
-      'metanorma-home-v2-linux-x64'
+      'metanorma-home-v3-linux-x64'
     );
     expect(buildSystemCacheKeyPrefix('metanorma-home', 'darwin', 'arm64')).toBe(
-      'metanorma-home-v2-darwin-arm64'
+      'metanorma-home-v3-darwin-arm64'
     );
   });
 
@@ -34,20 +34,20 @@ describe('system-cache-keys', () => {
     process.env.GITHUB_RUN_ID = '999';
     process.env.GITHUB_RUN_ATTEMPT = '2';
 
-    expect(buildRestorePrimaryKey('metanorma-home-v2-linux-x64')).toBe(
-      'metanorma-home-v2-linux-x64-999-2'
+    expect(buildRestorePrimaryKey('metanorma-home-v3-linux-x64')).toBe(
+      'metanorma-home-v3-linux-x64-999-2'
     );
   });
 
   it('keeps the legacy key as a restore fallback', () => {
     expect(
-      buildRestoreKeys('metanorma-home-v2-linux-x64', 'metanorma-home')
-    ).toEqual(['metanorma-home-v2-linux-x64-', 'metanorma-home']);
+      buildRestoreKeys('metanorma-home-v3-linux-x64', 'metanorma-home')
+    ).toEqual(['metanorma-home-v3-linux-x64-', 'metanorma-home']);
   });
 
   it('builds a content-addressed save key', () => {
-    expect(buildContentKey('metanorma-home-v2-linux-x64', 'abcdef')).toBe(
-      'metanorma-home-v2-linux-x64-abcdef'
+    expect(buildContentKey('metanorma-home-v3-linux-x64', 'abcdef')).toBe(
+      'metanorma-home-v3-linux-x64-abcdef'
     );
   });
 });

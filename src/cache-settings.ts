@@ -19,6 +19,17 @@ export interface ICacheSettings {
    * Path to the output site directory
    */
   readonly cacheSitePath: string;
+
+  /**
+   * Restore the most recent previous site cache on an exact miss. Used by
+   * incremental builds (changed-since) that reuse unchanged HTML.
+   */
+  readonly restorePrevious: boolean;
+
+  /**
+   * Optional toolchain version mixed into the site cache key
+   */
+  readonly toolchainVersion: string;
 }
 
 /**
