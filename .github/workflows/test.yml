@@ -69,7 +69,7 @@ jobs:
       with:
         cache-site-for-manifest: ${{ matrix.with.cache-site-for-manifest }}
 
-    - uses: actions-mn/site-gen@v1
+    - uses: actions-mn/site-gen@v2
       with:
         source-path: test/${{ matrix.samples }}
         config-file: metanorma.yml

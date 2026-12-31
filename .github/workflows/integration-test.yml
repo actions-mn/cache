@@ -74,7 +74,7 @@ jobs:
 
       # Run Metanorma to generate site (populates system assets)
       - name: Run Metanorma site-gen
-        uses: actions-mn/site-gen@v1
+        uses: actions-mn/site-gen@v2
         with:
           source-path: test/mn-samples-cc
           config-file: metanorma.yml
@@ -151,7 +151,7 @@ jobs:
 
       # Run Metanorma again
       - name: Run Metanorma site-gen
-        uses: actions-mn/site-gen@v1
+        uses: actions-mn/site-gen@v2
         with:
           source-path: test/mn-samples-cc
           config-file: metanorma.yml
@@ -213,7 +213,7 @@ jobs:
 
       # Verify Metanorma still works
       - name: Run Metanorma
-        uses: actions-mn/site-gen@v1
+        uses: actions-mn/site-gen@v2
         with:
           source-path: test/mn-samples-cc
           config-file: metanorma.yml
@@ -307,7 +307,7 @@ jobs:
 
       # Run Metanorma
       - name: Run Metanorma
-        uses: actions-mn/site-gen@v1
+        uses: actions-mn/site-gen@v2
         with:
           source-path: test/mn-samples-cc
           config-file: metanorma.yml
