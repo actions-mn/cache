@@ -1,6 +1,10 @@
 name: metanorma-cache
 description: >-
   Cache metanorma-related assets (fonts, workgroups) and generated site output
+author: 'actions-mn'
+branding:
+  icon: 'database'
+  color: 'blue'
 inputs:
   cache-site-for-manifest:
     description: Path to valid metanorma.yml manifest file
